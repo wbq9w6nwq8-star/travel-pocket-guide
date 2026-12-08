@@ -69,4 +69,4 @@ CONTACT_FORM_ENDPOINT = "https://formspree.io/f/xqpqgayo"
 
 # オフライン対応（Service Worker）。True: 一度開いたページを、電波がなくても開けるようにします。
 # 問題が起きた場合は False にして再ビルドすると、各端末の保存データを自動で削除します。
-ENABLE_OFFLINE = True
+ENABLE_OFFLINE = False
