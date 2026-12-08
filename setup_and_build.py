@@ -451,17 +451,31 @@ self.addEventListener('fetch', (e) => {
 });
 """.replace("__BUILD__", build_id)
     else:
-        # 無効化: 各端末の保存データを削除し、Service Worker を解除する
-        sw_js = """self.addEventListener('install', (e) => {
+        # オフライン機能オフ: 全キャッシュ削除 → Service Worker解除 → 開いているページを最新状態へ遷移
+        sw_js = """self.addEventListener('install', () => {
   self.skipWaiting();
 });
-self.addEventListener('activate', (e) => {
-  e.waitUntil(
-    caches.keys().then((names) => Promise.all(names.map((n) => caches.delete(n))))
-      .then(() => self.registration.unregister())
-      .then(() => self.clients.matchAll())
-      .then((clients) => clients.forEach((c) => c.navigate(c.url)))
-  );
+
+self.addEventListener('activate', (event) => {
+  event.waitUntil((async () => {
+    try {
+      const names = await caches.keys();
+      await Promise.all(names.map((name) => caches.delete(name)));
+    } catch (_) {}
+
+    try {
+      await self.registration.unregister();
+    } catch (_) {}
+
+    try {
+      const clients = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of clients) {
+        if (client.url && 'navigate' in client) {
+          client.navigate(client.url);
+        }
+      }
+    } catch (_) {}
+  })());
 });
 """
     (dist_dir / "sw.js").write_text(sw_js, encoding="utf-8")
